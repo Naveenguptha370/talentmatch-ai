@@ -2,20 +2,23 @@
 
 All notable changes to TalentMatch AI are documented in this file.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+## [1.1.0] - 2026-12-31
+
+### Added
+- JobEditPage (`/recruiter/jobs/:id/edit`) and edit shortcuts in Recruiter Dashboard
+- Saved Jobs tab in Job Recommendations backed by `GET /api/jobs/saved`
+- Target-job selector in Resume Analysis for job-specific scoring & tailoring
+- Recruiter cover letter preview, stage filter, resume download, and notes editor
+- Admin user search, role filter, inline role selector, and suspend confirmation
+- Reusable UI primitives (`Badge`, `Modal`, `ErrorBoundary`), `useDebounce`, `paginate`, CSV formula-injection guard, and password policy/datetime/contact utilities
+- Comprehensive Pytest & Vitest unit/integration suites and full engineering documentation
+
+### Fixed
+- Scoped private resume access so recruiters can download resumes submitted to their own jobs
+- Cleared Vite >500 kB chunk warning via `manualChunks` splitting
+- Cleared React Router v7 future flag warnings in runtime and Vitest
 
 ## [1.0.0] - 2026-12-31
 
 ### Added
-- Full-stack FastAPI + React + TypeScript + SQLite architecture
-- Normalized 15-table SQLite schema with SQLAlchemy ORM and Alembic migrations
-- Argon2id password hashing, JWT access tokens (in-memory), HttpOnly refresh cookie rotation, password reset flow, and RBAC (`candidate`, `recruiter`, `admin`)
-- Private PDF/DOCX resume upload with magic-byte validation, size limits, and PyMuPDF/python-docx parsing
-- AI Resume Analyzer producing multi-dimensional heuristic scores (overall, skills, experience, education, keyword, ATS indicators) with clear non-guarantee disclaimer
-- Hybrid Job Matching Engine combining TF-IDF cosine similarity, optional Sentence-Transformers embeddings, weighted skill overlap, and experience relevance
-- AI Resume Improvement Assistant with strict non-fabrication guarantees and optional LLM adapter
-- Job Management System for recruiters with full CRUD, applicant review, shortlisting, and status tracking
-- Candidate, Recruiter, and Admin dashboards with interactive Recharts visualizations
-- In-app Notification Center and Activity Logs
-- Automated Pytest, Vitest, and Playwright test suites
-- GitHub Actions CI pipeline and Docker deployment configuration
+- Initial full-stack FastAPI + React + TypeScript + SQLite release with 15 normalized tables, Alembic migrations, zero-localStorage auth, AI analyzer/matcher/assistant, dashboards, tests, Docker, and CI.

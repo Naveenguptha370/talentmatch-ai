@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Briefcase, CheckCircle2, PlusCircle, Sparkles, Trash2, Users } from 'lucide-react';
+import { Briefcase, CheckCircle2, Pencil, PlusCircle, Sparkles, Trash2, Users } from 'lucide-react';
 import { dashboardService } from '../services/platformService';
 import { jobService } from '../services/jobService';
 import { RecruiterDashboard as RecruiterDashboardData } from '../types';
@@ -140,8 +140,15 @@ export const RecruiterDashboard: React.FC = () => {
                       {j.is_active ? 'Active' : 'Closed'}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <button onClick={() => handleDeleteJob(j.id, j.title)} className="p-1.5 text-slate-400 hover:text-rose-600" aria-label="Delete job">
+                  <td className="px-5 py-3.5 text-right space-x-1">
+                    <Link
+                      to={`/recruiter/jobs/${j.id}/edit`}
+                      className="inline-flex p-1.5 text-slate-400 hover:text-brand-600"
+                      aria-label="Edit job"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Link>
+                    <button onClick={() => handleDeleteJob(j.id, j.title)} className="inline-flex p-1.5 text-slate-400 hover:text-rose-600" aria-label="Delete job">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </td>

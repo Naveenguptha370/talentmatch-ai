@@ -9,9 +9,10 @@ from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.rate_limit import client_ip, rate_limiter
 from app.database.session import get_db
+from app.models.application import Application
 from app.models.job import Job, JobMatch
 from app.models.resume import Resume
-from app.models.user import User
+from app.models.user import Recruiter, User
 from app.schemas.common import MessageResponse
 from app.schemas.resume import (
     AnalyzeRequest,
@@ -31,12 +32,26 @@ from app.utils.file_validation import validate_resume_upload
 router = APIRouter(prefix="/resumes", tags=["Resumes"])
 
 
-def _check_resume_access(resume: Resume, user: User) -> None:
-    if resume.user_id != user.id and user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have access to this resume.",
-        )
+def _check_resume_access(resume: Resume, user: User, db: Session | None = None) -> None:
+    if resume.user_id == user.id or user.role == "admin":
+        return
+    if user.role == "recruiter" and db is not None:
+        rec = db.scalar(select(Recruiter).where(Recruiter.user_id == user.id))
+        if rec:
+            has_application = db.scalar(
+                select(Application.id)
+                .join(Job, Application.job_id == Job.id)
+                .where(
+                    Job.recruiter_id == rec.id,
+                    Application.resume_id == resume.id,
+                )
+            )
+            if has_application is not None:
+                return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You do not have access to this resume.",
+    )
 
 
 @router.post("/upload", response_model=ResumeDetailOut, status_code=status.HTTP_201_CREATED)
@@ -93,7 +108,7 @@ def get_resume(
     db: Session = Depends(get_db),
 ):
     resume = get_resume_detail(db, resume_id)
-    _check_resume_access(resume, current_user)
+    _check_resume_access(resume, current_user, db)
     return ResumeDetailOut.model_validate(resume)
 
 
@@ -188,7 +203,7 @@ def download_private_resume(
     db: Session = Depends(get_db),
 ):
     resume = get_resume_detail(db, resume_id)
-    _check_resume_access(resume, current_user)
+    _check_resume_access(resume, current_user, db)
     file_path = settings.upload_path / resume.stored_filename
     if not file_path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found.")

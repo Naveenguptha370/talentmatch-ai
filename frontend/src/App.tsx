@@ -19,12 +19,13 @@ import { ApplicationTrackingPage } from './pages/ApplicationTrackingPage';
 import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
 import { RecruiterDashboard } from './pages/RecruiterDashboard';
 import { JobCreationPage } from './pages/JobCreationPage';
+import { JobEditPage } from './pages/JobEditPage';
 import { CandidateManagementPage } from './pages/CandidateManagementPage';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export const App: React.FC = () => (
-  <BrowserRouter>
+  <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
     <ToastProvider>
       <AuthProvider>
         <ThemeProvider>
@@ -65,6 +66,14 @@ export const App: React.FC = () => (
                 element={
                   <RoleRoute roles={['recruiter', 'admin']}>
                     <JobCreationPage />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="/recruiter/jobs/:id/edit"
+                element={
+                  <RoleRoute roles={['recruiter', 'admin']}>
+                    <JobEditPage />
                   </RoleRoute>
                 }
               />

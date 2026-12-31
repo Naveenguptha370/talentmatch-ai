@@ -110,3 +110,45 @@ def test_health_endpoint(client):
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["database"] == "ok"
+
+
+def test_recruiter_resume_access_and_job_edit(client):
+    rec_headers, _ = register_and_headers(client, "rec2@test.ai", "Password123", "Rec One", role="recruiter", company_name="Beta Corp")
+    other_rec_headers, _ = register_and_headers(client, "rec3@test.ai", "Password123", "Rec Other", role="recruiter", company_name="Gamma Corp")
+    cand_headers, _ = register_and_headers(client, "cand_r@test.ai", "Password123", "Cand One", role="candidate")
+
+    job_id = client.post(
+        "/api/jobs",
+        headers=rec_headers,
+        json={
+            "title": "Python API Developer",
+            "company": "Beta Corp",
+            "description": "Develop Python FastAPI services and PostgreSQL schemas.",
+            "location": "Remote",
+            "skills": [{"skill_name": "Python", "is_required": True, "weight": 1.0}],
+        },
+    ).json()["id"]
+
+    # Recruiter can update own job listing
+    upd = client.put(
+        f"/api/jobs/{job_id}",
+        headers=rec_headers,
+        json={"title": "Senior Python API Developer", "is_active": True},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["title"] == "Senior Python API Developer"
+
+    # Candidate uploads resume and applies
+    resume_id = client.post(
+        "/api/resumes/upload",
+        headers=cand_headers,
+        files={"file": ("cand_one.pdf", _make_pdf_bytes(SAMPLE_TEXT), "application/pdf")},
+    ).json()["id"]
+
+    # Before applying, recruiter cannot access candidate's private resume
+    assert client.get(f"/api/resumes/{resume_id}/download", headers=rec_headers).status_code == 403
+
+    # After applying, the job's recruiter can download it, while unrelated recruiter stays blocked
+    assert client.post("/api/applications", headers=cand_headers, json={"job_id": job_id}).status_code == 201
+    assert client.get(f"/api/resumes/{resume_id}/download", headers=rec_headers).status_code == 200
+    assert client.get(f"/api/resumes/{resume_id}/download", headers=other_rec_headers).status_code == 403

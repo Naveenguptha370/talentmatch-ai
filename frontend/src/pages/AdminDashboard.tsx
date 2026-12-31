@@ -13,6 +13,8 @@ export const AdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [logs, setLogs] = useState<ActivityLogItem[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -41,14 +43,35 @@ export const AdminDashboard: React.FC = () => {
   }, []);
 
   const toggleUserActive = async (u: User) => {
+    const actionLabel = u.is_active ? 'suspend' : 'activate';
+    if (u.is_active && !window.confirm(`Suspend account ${u.email}?`)) return;
     try {
       await adminService.updateUser(u.id, { is_active: !u.is_active });
-      showToast(`User ${!u.is_active ? 'activated' : 'deactivated'}.`, 'success');
+      showToast(`User ${actionLabel}d.`, 'success');
       load();
     } catch (err) {
       showToast(extractErrorMessage(err), 'error');
     }
   };
+
+  const changeUserRole = async (u: User, role: string) => {
+    try {
+      await adminService.updateUser(u.id, { role });
+      showToast(`Updated ${u.email} role to ${role}.`, 'success');
+      load();
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'error');
+    }
+  };
+
+  const filteredUsers = users.filter((u) => {
+    if (roleFilter && u.role !== roleFilter) return false;
+    if (userSearch.trim()) {
+      const term = userSearch.toLowerCase();
+      return u.full_name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term);
+    }
+    return true;
+  });
 
   const toggleJobActive = async (j: Job) => {
     try {
@@ -112,8 +135,26 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Users Table */}
       <div className="card overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-base font-bold">User Management ({users.length})</h2>
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-base font-bold">User Management ({filteredUsers.length})</h2>
+          <div className="flex gap-2">
+            <input
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              placeholder="Search name or email..."
+              className="input-field py-1.5 text-xs w-48"
+            />
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="input-field py-1.5 text-xs w-32"
+            >
+              <option value="">All Roles</option>
+              <option value="candidate">Candidate</option>
+              <option value="recruiter">Recruiter</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -126,13 +167,23 @@ export const AdminDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {users.map((u) => (
+              {filteredUsers.map((u) => (
                 <tr key={u.id}>
                   <td className="px-5 py-3">
                     <p className="font-semibold">{u.full_name}</p>
                     <p className="text-xs text-slate-500">{u.email}</p>
                   </td>
-                  <td className="px-5 py-3 capitalize text-xs font-medium">{u.role}</td>
+                  <td className="px-5 py-3">
+                    <select
+                      value={u.role}
+                      onChange={(e) => changeUserRole(u, e.target.value)}
+                      className="input-field py-1 px-2 text-xs w-28"
+                    >
+                      <option value="candidate">Candidate</option>
+                      <option value="recruiter">Recruiter</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  </td>
                   <td className="px-5 py-3">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.is_active ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'}`}>
                       {u.is_active ? 'Active' : 'Suspended'}

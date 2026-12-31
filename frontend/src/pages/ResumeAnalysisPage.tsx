@@ -18,8 +18,9 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import { jobService } from '../services/jobService';
 import { resumeService } from '../services/resumeService';
-import { ImprovementAssistant, ResumeDetail } from '../types';
+import { ImprovementAssistant, Job, ResumeDetail } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { extractErrorMessage } from '../utils/format';
 import { ErrorBanner, LoadingScreen } from '../components/ui/Primitives';
@@ -29,6 +30,8 @@ export const ResumeAnalysisPage: React.FC = () => {
   const { id } = useParams();
   const { showToast } = useToast();
   const [resume, setResume] = useState<ResumeDetail | null>(null);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [targetJobId, setTargetJobId] = useState<string>('');
   const [assistant, setAssistant] = useState<ImprovementAssistant | null>(null);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
@@ -48,13 +51,17 @@ export const ResumeAnalysisPage: React.FC = () => {
 
   useEffect(() => {
     if (resumeId) load();
+    jobService.list().then(setJobs).catch(() => {});
   }, [resumeId]);
 
   const handleReanalyze = async () => {
     setAnalyzing(true);
     try {
-      await resumeService.analyze(resumeId);
-      showToast('Resume re-analyzed successfully.', 'success');
+      await resumeService.analyze(resumeId, targetJobId ? Number(targetJobId) : undefined);
+      showToast(
+        targetJobId ? 'Resume re-analyzed against target job!' : 'Resume re-analyzed successfully.',
+        'success'
+      );
       load();
     } catch (err) {
       showToast(extractErrorMessage(err), 'error');
@@ -66,7 +73,7 @@ export const ResumeAnalysisPage: React.FC = () => {
   const handleLoadCoach = async () => {
     setLoadingCoach(true);
     try {
-      const data = await resumeService.improve(resumeId);
+      const data = await resumeService.improve(resumeId, targetJobId ? Number(targetJobId) : undefined);
       setAssistant(data);
     } catch (err) {
       showToast(extractErrorMessage(err), 'error');
@@ -116,7 +123,20 @@ export const ResumeAnalysisPage: React.FC = () => {
             {resume.extracted_skills.length} extracted skills · {resume.parsed_data.word_count || 0} words · Est. {resume.parsed_data.estimated_years_experience || 0} yrs experience
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={targetJobId}
+            onChange={(e) => setTargetJobId(e.target.value)}
+            className="input-field py-2 text-xs w-56"
+            aria-label="Target job for tailoring"
+          >
+            <option value="">General Analysis (No Job)</option>
+            {jobs.map((j) => (
+              <option key={j.id} value={j.id}>
+                Target: {j.title}
+              </option>
+            ))}
+          </select>
           <button onClick={handleDownload} className="btn-secondary">
             <Download className="h-4 w-4" /> Download
           </button>

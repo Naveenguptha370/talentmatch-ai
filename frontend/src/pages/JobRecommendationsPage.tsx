@@ -16,7 +16,7 @@ export const JobRecommendationsPage: React.FC = () => {
 
   const [matches, setMatches] = useState<JobMatch[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [mode, setMode] = useState<'matched' | 'all'>(isCandidate ? 'matched' : 'all');
+  const [mode, setMode] = useState<'matched' | 'all' | 'saved'>(isCandidate ? 'matched' : 'all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -32,6 +32,11 @@ export const JobRecommendationsPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
+      if (mode === 'saved') {
+        const savedList = await jobService.saved();
+        setJobs(savedList);
+        return;
+      }
       if (mode === 'matched' && isCandidate) {
         try {
           const recs = await matchingService.recommendations({
@@ -108,13 +113,24 @@ export const JobRecommendationsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">
-            {mode === 'matched' ? 'Intelligent Job Matches' : 'Browse Open Positions'}
+            {mode === 'matched'
+              ? 'Intelligent Job Matches'
+              : mode === 'saved'
+                ? 'Saved Jobs'
+                : 'Browse Open Positions'}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Ranked using hybrid TF-IDF cosine, semantic similarity, skill overlap, and experience relevance.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setMode(mode === 'saved' ? (isCandidate ? 'matched' : 'all') : 'saved')}
+            className={mode === 'saved' ? 'btn-primary' : 'btn-secondary'}
+          >
+            <Bookmark className="h-4 w-4" fill={mode === 'saved' ? 'currentColor' : 'none'} />
+            Saved
+          </button>
           {isCandidate && (
             <>
               <button

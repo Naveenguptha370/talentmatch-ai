@@ -1,0 +1,21 @@
+name: Bug Report
+description: Report a reproducible defect in TalentMatch AI
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options: ["Backend API", "Frontend UI", "AI/NLP Engine", "Database/Migrations", "Docker/CI"]

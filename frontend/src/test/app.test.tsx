@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
 import { ToastProvider } from '../contexts/ToastContext';
 import { AuthProvider } from '../contexts/AuthContext';
 
@@ -17,10 +18,12 @@ vi.mock('../services/authService', () => ({
   },
 }));
 
+const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true };
+
 describe('TalentMatch AI Frontend', () => {
   it('renders the landing page with disclaimer and demo accounts', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter future={ROUTER_FUTURE}>
         <LandingPage />
       </MemoryRouter>
     );
@@ -31,7 +34,7 @@ describe('TalentMatch AI Frontend', () => {
 
   it('renders login form with email, password, and demo quick fill buttons', async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter future={ROUTER_FUTURE}>
         <ToastProvider>
           <AuthProvider>
             <LoginPage />
@@ -44,5 +47,15 @@ describe('TalentMatch AI Frontend', () => {
     expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Candidate/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Recruiter/i })).toBeInTheDocument();
+  });
+
+  it('renders 404 page with home navigation link', () => {
+    render(
+      <MemoryRouter future={ROUTER_FUTURE}>
+        <NotFoundPage />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Return Home/i })).toBeInTheDocument();
   });
 });

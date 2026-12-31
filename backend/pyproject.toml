@@ -1,0 +1,13 @@
+[project]
+name = "talentmatch-ai-backend"
+version = "1.0.0"
+description = "AI-Powered Resume Analyzer and Intelligent Job Matching Platform API"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
